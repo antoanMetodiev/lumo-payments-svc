@@ -23,6 +23,7 @@ import (
 	"lumo-payments-svc/internal/config"
 	"lumo-payments-svc/internal/dbx"
 	"lumo-payments-svc/internal/email"
+	"lumo-payments-svc/internal/errtrack"
 	"lumo-payments-svc/internal/gatewayauth"
 	"lumo-payments-svc/internal/gatewayclient"
 	"lumo-payments-svc/internal/metrics"
@@ -41,6 +42,7 @@ var (
 
 func main() {
 	cfg := config.Load()
+	defer errtrack.Init("lumo-payments-svc")()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -146,7 +148,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      handler,
+		Handler:      errtrack.Middleware(handler),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 60 * time.Second,
 		IdleTimeout:  120 * time.Second,
